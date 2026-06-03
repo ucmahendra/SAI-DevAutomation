@@ -1,0 +1,65 @@
+{
+  "fields": [
+    {
+      "label": "Title",
+      "type": "SingleLineText",
+      "storybookValue": "'Provided Title'"
+    },
+    {
+      "label": "SubTitle",
+      "type": "MultilineText",
+      "storybookValue": "'Provided SubTitle'"
+    },
+    {
+      "label": "Body",
+      "type": "RichText",
+      "storybookValue": "'<p>Provided Body</p>'"
+    },
+    {
+      "label": "Image",
+      "type": "ImageField",
+      "storybookValue": "{ src: '/src/assets/img/brand/logo-green.svg', alt: 'Provided Image' }"
+    },
+    {
+      "label": "Link",
+      "type": "LinkField",
+      "storybookValue": "{ href: '/', text: 'Provided Link' }"
+    },
+    {
+      "label": "Boo",
+      "type": "Checkbox",
+      "storybookValue": "false"
+    }
+  ],
+  "placeholders": [
+    {
+      "name": "content",
+      "key": "content"
+    },
+    {
+      "name": "content2",
+      "key": "content2"
+    }
+  ],
+  "otherTemplates": [
+    {
+      "name": "ListItem",
+      "fields": [
+        {
+          "label": "Title",
+          "type": "SingleLineText"
+        },
+        {
+          "label": "Text",
+          "type": "RichText"
+        },
+        {
+          "label": "Link",
+          "type": "LinkField"
+        }
+      ],
+      "skipSitecore": false,
+      "skipNextjs": false
+    }
+  ]
+}

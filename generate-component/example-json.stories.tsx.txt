@@ -1,0 +1,64 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { Default as ArticleCard } from './ArticleCard';
+
+const meta: Meta<typeof ArticleCard> = {
+  title: 'Components/ArticleCard',
+  component: ArticleCard,
+  tags: ['autodocs'],
+  argTypes: {
+    // custom argTypes for storybook controls
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof ArticleCard>;
+
+export const Default: Story = {
+  args: {
+    rendering: {
+      componentName: 'ArticleCard',
+      dataSource: 'ArticleCard',
+    },
+    fields: {
+      Title: { value: 'Sample Title' },
+      SubTitle: { value: 'This is a sample multiline text for SubTitle.' },
+      Body: { value: '<p>Sample rich text for Body</p>' },
+      Image: { value: { src: '/src/assets/img/brand/logo-green.svg', alt: 'Sample Image' } },
+      Link: { value: { href: '/', text: 'Home' } },
+      Boo: { value: true },
+      StatsItems: [
+        {
+          fields: {
+            Title: { value: 'Sample Title' },
+            Text: { value: '<p>Sample rich text for Body</p>' },
+            ImageM: { value: { src: '/src/assets/img/brand/logo-green.svg', alt: 'Sample Image' } },
+            LinkM: { value: { href: '/', text: 'Home' } },
+            BooM: { value: true },
+            CTAs: [
+              {
+                fields: {
+                  Title: { value: 'Sample Title' },
+                  Text: { value: '<p>Sample rich text for Body</p>' },
+                  ImageNv: {
+                    value: { src: '/src/assets/img/brand/logo-green.svg', alt: 'Sample Image' },
+                  },
+                  LinkMv: { value: { href: '/', text: 'Home' } },
+                },
+              },
+            ],
+          },
+        },
+      ],
+      ListItems: [
+        {
+          fields: {
+            Title: { value: 'Sample Title' },
+            Text: { value: '<p>Sample rich text for Body</p>' },
+            ImageN: { value: { src: '/src/assets/img/brand/logo-green.svg', alt: 'Sample Image' } },
+          },
+        },
+      ],
+    },
+    params: { RenderingIdentifier: 'ArticleCard', styles: '' },
+  },
+};
