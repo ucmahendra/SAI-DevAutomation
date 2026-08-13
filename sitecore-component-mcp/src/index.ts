@@ -123,21 +123,45 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       {
         name: 'figma_to_component',
         description:
-          'Convert a Figma-exported JSON (local) into a component schema and generate TSX + Stories',
+          'Convert a local Figma-exported JSON file into a Sitecore component, generating TSX + Storybook + Sitecore XM Cloud items (Template, Rendering, Placeholders)',
         inputSchema: {
           type: 'object',
           properties: {
-            componentName: { type: 'string', description: 'Name of the component to create' },
+            componentName: { type: 'string', description: 'Name of the component to create (PascalCase)' },
             figmaJsonPath: {
               type: 'string',
-              description:
-                'Path to a local Figma-exported JSON file. The tool will read this and attempt to convert it into the component schema.',
+              description: 'Path to a local Figma-exported JSON file',
             },
+            skipNextjs: { type: 'boolean', description: 'Skip generating Next.js TSX component', default: false },
+            skipStories: { type: 'boolean', description: 'Skip generating Storybook stories', default: false },
+            skipSitecore: { type: 'boolean', description: 'Skip deploying items to Sitecore', default: false },
+            useDev: { type: 'boolean', description: 'Use Dev Sitecore environment', default: false },
+            pull: { type: 'boolean', description: 'Pull items back to local repo after deployment', default: false },
             overwriteExisting: { type: 'boolean', description: 'Overwrite existing files', default: false },
           },
           required: ['componentName', 'figmaJsonPath'],
         },
       },
+      {
+        name: 'generate_component_from_figma',
+        description:
+          'Alias for figma_to_component: Generate TSX + Storybook + Sitecore items directly from Figma JSON',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            componentName: { type: 'string', description: 'Name of the component to create (PascalCase)' },
+            figmaJsonPath: { type: 'string', description: 'Path to a local Figma-exported JSON file' },
+            skipNextjs: { type: 'boolean', description: 'Skip generating Next.js TSX component', default: false },
+            skipStories: { type: 'boolean', description: 'Skip generating Storybook stories', default: false },
+            skipSitecore: { type: 'boolean', description: 'Skip deploying items to Sitecore', default: false },
+            useDev: { type: 'boolean', description: 'Use Dev Sitecore environment', default: false },
+            pull: { type: 'boolean', description: 'Pull items back to local repo after deployment', default: false },
+            overwriteExisting: { type: 'boolean', description: 'Overwrite existing files', default: false },
+          },
+          required: ['componentName', 'figmaJsonPath'],
+        },
+      },
+
       {
         name: 'generate_from_stories',
         description:
@@ -277,82 +301,29 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         break;
       }
 
-    // Handle figma -> component conversion (runs a small converter then calls GenerateComponent.ps1)
-    if (name === 'figma_to_component') {
+    // Handle figma -> component conversion (runs Figma converter then generates TSX + Storybook + Sitecore items)
+    if (name === 'figma_to_component' || name === 'generate_component_from_figma') {
       const figmaArgs = args as any;
       const componentName = String(figmaArgs.componentName);
       const figmaJsonPath = String(figmaArgs.figmaJsonPath);
 
-      // Resolve path: if absolute, use as-is, otherwise relative to repo root (one level up from scripts dir)
       const resolvedFigmaPath = isAbsolute(figmaJsonPath)
         ? figmaJsonPath
         : resolve(POWERSHELL_SCRIPTS_DIR, figmaJsonPath);
 
       try {
-        const figmaRaw = await fs.readFile(resolvedFigmaPath, { encoding: 'utf8' });
-        const figmaJson = JSON.parse(figmaRaw);
+        const scriptPathF = './GenerateComponentFromFigma.ps1';
+        const scriptArgsF = [
+          '-ComponentName', componentName,
+          '-FigmaJsonPath', resolvedFigmaPath,
+        ];
 
-        // Minimal converter: attempt to extract simple text/image/link fields from the Figma JSON structure
-        function convert(figma: any) {
-          const result: any = { fields: [], placeholders: [], otherTemplates: [] };
-
-          // If there's a components map, iterate it
-          const components = figma.components || [];
-
-          if (Array.isArray(components) && components.length > 0) {
-            // take the first component as the target
-            const comp = components[0];
-            if (comp && comp.children) {
-              for (const child of comp.children) {
-                const label = child.name || child.id || 'Field';
-                // naive type detection from node type or name
-                let type = 'SingleLineText';
-                const lname = label.toLowerCase();
-                if (lname.includes('image') || child.type === 'IMAGE') type = 'ImageField';
-                else if (lname.includes('body') || child.type === 'TEXT' && (child.characters || '').includes('\n')) type = 'RichText';
-                else if (lname.includes('link')) type = 'LinkField';
-                else if (lname.includes('checkbox') || lname === 'boo') type = 'Checkbox';
-
-                result.fields.push({ label, type });
-              }
-            }
-          } else if (figma.document && figma.document.children) {
-            // search for a node matching the componentName
-            const queue = [...figma.document.children];
-            while (queue.length > 0) {
-              const node = queue.shift();
-              if (!node) continue;
-              if (node.name === componentName || node.type === 'COMPONENT') {
-                if (node.children) {
-                  for (const child of node.children) {
-                    const label = child.name || child.id || 'Field';
-                    result.fields.push({ label, type: 'SingleLineText' });
-                  }
-                }
-                break;
-              }
-              if (node.children) queue.push(...node.children);
-            }
-          }
-
-          // fallback: if no fields found, add a Title field
-          if (result.fields.length === 0) {
-            result.fields.push({ label: 'Title', type: 'SingleLineText' });
-          }
-
-          return result;
-        }
-
-        const compSchema = convert(figmaJson);
-
-        const outFileName = `${componentName}-from-figma.json`;
-        const outPath = resolve(POWERSHELL_SCRIPTS_DIR, outFileName);
-        await fs.writeFile(outPath, JSON.stringify(compSchema, null, 2), { encoding: 'utf8' });
-
-        // Now call the existing generator to produce TSX + Stories (skip sitecore)
-        const scriptPathF = './GenerateComponent.ps1';
-        const scriptArgsF = ['-ComponentName', componentName, '-ComponentJsonPath', outFileName, '-SkipSitecore'];
         if (figmaArgs.overwriteExisting) scriptArgsF.push('-OverwriteExisting');
+        if (figmaArgs.skipNextjs) scriptArgsF.push('-SkipNextjs');
+        if (figmaArgs.skipStories) scriptArgsF.push('-SkipStories');
+        if (figmaArgs.skipSitecore) scriptArgsF.push('-SkipSitecore');
+        if (figmaArgs.useDev) scriptArgsF.push('-UseDev');
+        if (figmaArgs.pull) scriptArgsF.push('-Pull');
 
         const result = await executePowerShellScript(scriptPathF, scriptArgsF);
 
@@ -361,7 +332,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             content: [
               {
                 type: 'text',
-                text: `Error executing PowerShell script after conversion:\n\nSTDOUT:\n${result.stdout}\n\nSTDERR:\n${result.stderr}\n\nExit Code: ${result.exitCode}`,
+                text: `Error executing Figma component generator:\n\nSTDOUT:\n${result.stdout}\n\nSTDERR:\n${result.stderr}\n\nExit Code: ${result.exitCode}`,
               },
             ],
             isError: true,
@@ -372,7 +343,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           content: [
             {
               type: 'text',
-              text: `✅ Successfully converted Figma JSON and executed generator\n\nConversion output path: ${outPath}\n\nGenerator output:\n${result.stdout}${result.stderr ? `\n\nWarnings:\n${result.stderr}` : ''}`,
+              text: `✅ Successfully converted Figma JSON and generated Next.js TSX, Storybook, and Sitecore items!\n\nGenerator output:\n${result.stdout}${result.stderr ? `\n\nWarnings:\n${result.stderr}` : ''}`,
             },
           ],
         };
@@ -381,13 +352,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           content: [
             {
               type: 'text',
-              text: `Error converting Figma JSON: ${err?.message || String(err)}`,
+              text: `Error executing Figma generator: ${err?.message || String(err)}`,
             },
           ],
           isError: true,
         };
       }
     }
+
 
       case 'generate_from_stories': {
         const storiesArgs = args as any;

@@ -9,12 +9,13 @@ A Model Context Protocol (MCP) server that exposes Sitecore component generation
 The MCP server exposes 7 primary tools that wrap the underlying PowerShell automation scripts:
 
 1. **`generate_component`** – Generate a complete component (Next.js TSX + Storybook + Sitecore templates/renderings).
-2. **`figma_to_component`** – Convert local Figma JSON exports into a component schema and generate code.
+2. **`figma_to_component`** / **`generate_component_from_figma`** – Convert local Figma JSON exports into a component schema and generate TSX + Storybook + Sitecore items (Templates, Renderings, Placeholders).
 3. **`generate_from_stories`** – Reverse-engineer Sitecore items directly from existing Storybook `.stories.tsx` files.
 4. **`generate_tsx_only`** – Generate only the Next.js/React TSX component file.
 5. **`generate_stories_only`** – Generate only the Storybook stories file.
 6. **`deploy_to_sitecore`** – Deploy component items directly to Sitecore via Authoring GraphQL API.
 7. **`pull_sitecore_items`** – Pull/sync deployed Sitecore items back to the local repository using Sitecore CLI.
+
 
 ---
 
@@ -155,6 +156,21 @@ Once configured, you can prompt your AI assistant using natural language:
   overwriteExisting?: boolean; // Overwrite existing files
 }
 ```
+
+### `figma_to_component` / `generate_component_from_figma`
+```typescript
+{
+  componentName: string;       // Name of component in PascalCase (e.g. "ArticleCard")
+  figmaJsonPath: string;       // Path to local Figma-exported JSON file
+  skipNextjs?: boolean;        // Skip generating TSX file
+  skipStories?: boolean;       // Skip generating Storybook stories
+  skipSitecore?: boolean;      // Skip deploying items to Sitecore
+  useDev?: boolean;            // Use Sitecore Dev environment
+  pull?: boolean;              // Pull items back to local repository after deploy
+  overwriteExisting?: boolean; // Overwrite existing files
+}
+```
+
 
 ### `generate_tsx_only`
 ```typescript
