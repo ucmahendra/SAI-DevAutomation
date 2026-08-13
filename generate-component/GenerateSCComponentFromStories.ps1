@@ -116,7 +116,7 @@ if ($fileName -match '^(?<componentName>.+)\.stories\.(tsx|ts|js)$') {
     $userJson = Get-Content "$RepoRoot\.sitecore\user.json" | ConvertFrom-Json
     $xmCloudHost = $userJson.endpoints.default.host
     if ($useDev) {
-        $xmCloudHost = $userJson.endpoints.expo2030Riyadh_Dev.host
+        $xmCloudHost = $userJson.endpoints.saigenerated.host
     }
     $accessToken = $userJson.endpoints.xmCloud.accessToken
 

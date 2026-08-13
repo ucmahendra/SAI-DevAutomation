@@ -60,7 +60,7 @@ if (-not (Test-Path $moduleFilePath)) {
 
 Write-Host "Pulling items..." -ForegroundColor Green
 if ($UseDev) {
-    dotnet sitecore ser pull -i "Feature.$moduleName" -n expo2030Riyadh_Dev
+    dotnet sitecore ser pull -i "Feature.$moduleName" -n saigenerated
 } else {
     dotnet sitecore ser pull -i "Feature.$moduleName"
 }

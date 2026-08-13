@@ -152,7 +152,7 @@ $useDev = if ($UseDev) { $true } else { $false }
 
 $RepoRoot = Resolve-Path "$PSScriptRoot\.."
 $componentName = Format-ComponentName -Name $ComponentName
-$componentPath = "$RepoRoot\renderings\expo2030riyadh\src\components\$componentName"
+$componentPath = "$RepoRoot\renderings\saigenerated\src\components\$componentName"
 
 if (-not $SkipNextjs) {
     .\generate-tsx.ps1 `
@@ -175,7 +175,7 @@ if (-not $SkipSitecore) {
     $userJson = Get-Content "$RepoRoot\.sitecore\user.json" | ConvertFrom-Json
     $xmCloudHost = $userJson.endpoints.default.host
     if ($useDev) {
-        $xmCloudHost = $userJson.endpoints.expo2030Riyadh_Dev.host
+        $xmCloudHost = $userJson.endpoints.saigenerated.host
     }
     $accessToken = $userJson.endpoints.xmCloud.accessToken
 

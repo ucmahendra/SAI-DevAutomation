@@ -41,7 +41,7 @@ $otherTemplates = @(
 
 $RepoRoot = Resolve-Path "$PSScriptRoot\.."
 $componentName = "article-card"
-$componentPath = "$RepoRoot\renderings\expo2030riyadh\src\components\$(Format-ComponentName -Name $componentName)"
+$componentPath = "$RepoRoot\renderings\saigenerated\src\components\$(Format-ComponentName -Name $componentName)"
 
 .\generate-tsx.ps1 `
     -ComponentName "article-card" `
